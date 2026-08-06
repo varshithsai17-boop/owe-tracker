@@ -12,25 +12,29 @@ function Unlock() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const PIN_LENGTH = 6;
+
   function press(d) {
-    if (busy) return;
+    if (busy || pin.length >= PIN_LENGTH) return;
     setError('');
-    setPin((p) => (p.length >= 12 ? p : p + d));
+    const next = pin + d;
+    setPin(next);
+    if (next.length === PIN_LENGTH) submit(next); // auto-submit on last digit
   }
   function backspace() {
     setError('');
     setPin((p) => p.slice(0, -1));
   }
 
-  async function submit() {
-    if (!pin || busy) return;
+  async function submit(pinValue = pin) {
+    if (!pinValue || busy) return;
     setBusy(true);
     setError('');
     try {
       const res = await fetch('/api/unlock', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ pin: pinValue }),
       });
       if (res.ok) {
         router.replace(next);
@@ -47,8 +51,6 @@ function Unlock() {
     }
   }
 
-  const dots = Math.max(pin.length, 4);
-
   return (
     <div className="unlock-wrap">
       <div className="unlock-logo">₹</div>
@@ -58,7 +60,7 @@ function Unlock() {
       </div>
 
       <div className="pin-dots">
-        {Array.from({ length: dots }).map((_, i) => (
+        {Array.from({ length: PIN_LENGTH }).map((_, i) => (
           <div
             key={i}
             className={'pin-dot' + (i < pin.length ? ' filled' : '') + (error ? ' err' : '')}
