@@ -4,6 +4,7 @@ import { formatMoney } from '@/app/lib/format';
 import PeopleList from '@/app/components/PeopleList';
 import BottomNav from '@/app/components/BottomNav';
 import LockButton from '@/app/components/LockButton';
+import { IconSettings } from '@/app/components/Icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export default async function DashboardPage() {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link href="/settings" className="icon-btn" aria-label="Settings" title="Settings">
-            ⚙️
+            <IconSettings size={19} />
           </Link>
           <LockButton />
         </div>
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <PeopleList rows={rows} topOwed={topOwed} />
+      <PeopleList rows={rows} overall={overall} />
 
       <BottomNav active="home" people={people} />
     </main>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { changePin } from '@/app/lib/actions';
+import { IconCheck } from './Icons';
 
 export default function ChangePinForm({ hasCustomPin }) {
   const router = useRouter();
@@ -52,7 +53,9 @@ export default function ChangePinForm({ hasCustomPin }) {
             borderColor: 'rgba(52,211,153,0.4)',
           }}
         >
-          ✓ PIN updated. Use it next time you unlock.
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <IconCheck size={15} /> PIN updated. Use it next time you unlock.
+          </span>
         </div>
       ) : null}
 

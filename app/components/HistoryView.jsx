@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatMoney, formatDateShort } from '@/app/lib/format';
 import { avatarColor, initials } from '@/app/lib/ui';
+import { IconSearch, IconHistory } from './Icons';
 
 const TABS = [
   { key: 'all', label: 'All' },
@@ -50,7 +51,7 @@ export default function HistoryView({ txns }) {
       </div>
 
       <div className="search">
-        <span className="search-ico">🔍</span>
+        <span className="search-ico"><IconSearch size={18} /></span>
         <input
           placeholder="Search person or description…"
           value={q}
@@ -105,7 +106,7 @@ export default function HistoryView({ txns }) {
         </div>
       ) : (
         <div className="empty">
-          <div className="big">🧾</div>
+          <div className="empty-ico"><IconHistory size={44} stroke={1.6} /></div>
           <h3>Nothing here yet</h3>
           <p>Transactions you add will show up here.</p>
         </div>

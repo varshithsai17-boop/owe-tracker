@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { IconBackspace } from '@/app/components/Icons';
 
 function Unlock() {
   const router = useRouter();
@@ -81,7 +82,7 @@ function Unlock() {
           0
         </button>
         <button className="key" onClick={backspace} aria-label="Delete">
-          ⌫
+          <IconBackspace size={26} stroke={1.8} />
         </button>
       </div>
 

@@ -43,11 +43,14 @@ export default function PersonTxns({ personId, personName, txns, people }) {
       </div>
 
       {list.length ? (
-        <div className="txns">
-          {list.map((t) => (
-            <TxnRow key={t.id} txn={t} />
-          ))}
-        </div>
+        <>
+          <p className="swipe-hint">Swipe a row → to mark paid · ← to delete</p>
+          <div className="txns">
+            {list.map((t) => (
+              <TxnRow key={t.id} txn={t} />
+            ))}
+          </div>
+        </>
       ) : (
         <div className="empty">
           <p>No {tab === 'all' ? '' : tab} transactions.</p>
