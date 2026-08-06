@@ -42,9 +42,7 @@ body {
 
 body {
   min-height: 100dvh;
-  background:
-    radial-gradient(1200px 500px at 50% -10%, rgba(52, 211, 153, 0.10), transparent 60%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .app-shell {
@@ -126,18 +124,8 @@ textarea {
   border-radius: 22px;
   padding: 22px 22px 20px;
   color: #eafff6;
-  box-shadow: 0 16px 40px rgba(16, 185, 129, 0.28);
   position: relative;
   overflow: hidden;
-}
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -60px;
-  width: 180px;
-  height: 180px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.25), transparent 70%);
 }
 .hero-label {
   font-size: 13px;
@@ -224,7 +212,6 @@ textarea {
 .person-card:active { transform: scale(0.985); }
 .person-card.is-top {
   border-color: rgba(52, 211, 153, 0.55);
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.10), var(--card));
 }
 .avatar {
   width: 44px;
@@ -345,7 +332,6 @@ textarea {
   font-weight: 700;
   display: grid;
   place-items: center;
-  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.5);
 }
 .fab:active { transform: scale(0.93); }
 .nav-add-label {
@@ -628,7 +614,6 @@ textarea.input { resize: vertical; min-height: 64px; }
   width: 76px; height: 76px; border-radius: 22px;
   background: linear-gradient(160deg, #2ee6a0, #0f9d6e);
   display: grid; place-items: center; font-size: 38px; color: #04241a; font-weight: 800;
-  box-shadow: 0 14px 34px rgba(16, 185, 129, 0.4);
 }
 .unlock-title { font-size: 22px; font-weight: 800; margin: 4px 0 0; }
 .unlock-sub { color: var(--muted); font-size: 14px; margin: 0 0 4px; }
