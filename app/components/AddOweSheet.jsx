@@ -1,0 +1,199 @@
+'use client';
+
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { addOwe } from '@/app/lib/actions';
+import { todayISO } from '@/app/lib/format';
+
+export default function AddOweSheet({ people, initialPersonId = null, onClose }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  const preset = initialPersonId
+    ? people.find((p) => p.id === initialPersonId)
+    : null;
+
+  const [personName, setPersonName] = useState(preset ? preset.name : '');
+  const [amount, setAmount] = useState('');
+  const [neg, setNeg] = useState(false);
+  const [description, setDescription] = useState('');
+  const [date, setDate] = useState(todayISO());
+  const [note, setNote] = useState('');
+  const [showNote, setShowNote] = useState(false);
+  const [error, setError] = useState('');
+
+  const amountRef = useRef(null);
+
+  useEffect(() => {
+    // Focus the most useful field first.
+    const t = setTimeout(() => {
+      if (initialPersonId) amountRef.current?.focus();
+    }, 250);
+    return () => clearTimeout(t);
+  }, [initialPersonId]);
+
+  // Recent/known people as quick chips (cap to keep it tidy).
+  const chips = people.slice(0, 8);
+
+  function submit() {
+    setError('');
+    const raw = parseFloat(amount);
+    if (!Number.isFinite(raw) || raw === 0) {
+      setError('Enter a non-zero amount.');
+      return;
+    }
+    if (!personName.trim()) {
+      setError('Choose or type a person.');
+      return;
+    }
+    const signed = neg ? -Math.abs(raw) : Math.abs(raw);
+    const matched = people.find(
+      (p) => p.name.toLowerCase() === personName.trim().toLowerCase()
+    );
+
+    startTransition(async () => {
+      const res = await addOwe({
+        personId: matched ? matched.id : null,
+        personName: personName.trim(),
+        amount: signed,
+        description,
+        date,
+        note,
+      });
+      if (res?.error) {
+        setError(res.error);
+        return;
+      }
+      router.refresh();
+      onClose();
+    });
+  }
+
+  return (
+    <div className="sheet-overlay" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2 className="sheet-title">Add an owe</h2>
+
+        {error ? <div className="form-error">{error}</div> : null}
+
+        <div className="field">
+          <label htmlFor="person">Person</label>
+          <input
+            id="person"
+            className="input"
+            list="people-list"
+            placeholder="Who owes you?"
+            value={personName}
+            autoComplete="off"
+            autoCapitalize="words"
+            onChange={(e) => setPersonName(e.target.value)}
+          />
+          <datalist id="people-list">
+            {people.map((p) => (
+              <option key={p.id} value={p.name} />
+            ))}
+          </datalist>
+          {chips.length ? (
+            <div className="quick-people">
+              {chips.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className={
+                    'chip' +
+                    (personName.trim().toLowerCase() === p.name.toLowerCase() ? ' active' : '')
+                  }
+                  onClick={() => setPersonName(p.name)}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="field">
+          <label htmlFor="amount">Amount</label>
+          <div className="amount-row">
+            <button
+              type="button"
+              className={'sign-toggle' + (neg ? ' neg' : '')}
+              onClick={() => setNeg((v) => !v)}
+              aria-label="Toggle positive / negative"
+              title="Toggle +/− (use − for adjustments)"
+            >
+              {neg ? '−' : '+'}
+            </button>
+            <input
+              id="amount"
+              ref={amountRef}
+              className="input"
+              inputMode="decimal"
+              placeholder="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+            />
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="desc">What was it for?</label>
+          <input
+            id="desc"
+            className="input"
+            placeholder="e.g. Ticket, Cab, Dinner…"
+            value={description}
+            autoCapitalize="sentences"
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="date">Date</label>
+          <input
+            id="date"
+            className="input"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </div>
+
+        {showNote ? (
+          <div className="field">
+            <label htmlFor="note">Notes (optional)</label>
+            <textarea
+              id="note"
+              className="input"
+              placeholder="Anything else…"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="chip"
+            style={{ marginBottom: 16 }}
+            onClick={() => setShowNote(true)}
+          >
+            + Add note
+          </button>
+        )}
+
+        <button className="btn btn-primary" disabled={pending} onClick={submit}>
+          {pending ? <span className="spin" /> : 'Save owe'}
+        </button>
+        <button
+          className="btn btn-ghost"
+          style={{ marginTop: 10 }}
+          disabled={pending}
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
