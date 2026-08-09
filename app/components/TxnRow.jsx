@@ -3,8 +3,14 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatMoney, formatDate } from '@/app/lib/format';
-import { setStatus, deleteTransaction, updateTransaction } from '@/app/lib/actions';
+import {
+  setStatus,
+  deleteTransaction,
+  updateTransaction,
+  restoreTransaction,
+} from '@/app/lib/actions';
 import { IconCheck, IconUndo, IconEdit, IconTrash, IconNote } from './Icons';
+import { useToast } from './Toast';
 
 function BtnLabel({ icon, children }) {
   return (
@@ -20,6 +26,8 @@ const MAX = 132; // rubber-band cap
 
 export default function TxnRow({ txn }) {
   const router = useRouter();
+  const toast = useToast();
+  const label = txn.description || 'Owe';
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pending, start] = useTransition();
@@ -42,17 +50,31 @@ export default function TxnRow({ txn }) {
   const [err, setErr] = useState('');
 
   function toggleStatus() {
+    const wasPaid = paid;
     start(async () => {
-      await setStatus(txn.id, paid ? 'pending' : 'paid');
+      await setStatus(txn.id, wasPaid ? 'pending' : 'paid');
       router.refresh();
+      toast.show(wasPaid ? `${label} marked pending` : `${label} paid`, {
+        undo: async () => {
+          await setStatus(txn.id, wasPaid ? 'paid' : 'pending');
+          router.refresh();
+        },
+      });
     });
   }
 
   function remove() {
     setRemoving(true);
+    const snapshot = { ...txn };
     start(async () => {
       await deleteTransaction(txn.id);
       router.refresh();
+      toast.show(`${label} deleted`, {
+        undo: async () => {
+          await restoreTransaction(snapshot);
+          router.refresh();
+        },
+      });
     });
   }
 
@@ -63,6 +85,11 @@ export default function TxnRow({ txn }) {
       setErr('Enter a non-zero amount.');
       return;
     }
+    const prev = {
+      amount: Number(txn.amount),
+      description: txn.description || '',
+      date: String(txn.txn_date).slice(0, 10),
+    };
     start(async () => {
       const res = await updateTransaction(txn.id, {
         amount: eneg ? -Math.abs(raw) : Math.abs(raw),
@@ -74,7 +101,14 @@ export default function TxnRow({ txn }) {
         return;
       }
       setEditing(false);
+      setOpen(false);
       router.refresh();
+      toast.show(`${label} updated`, {
+        undo: async () => {
+          await updateTransaction(txn.id, prev);
+          router.refresh();
+        },
+      });
     });
   }
 

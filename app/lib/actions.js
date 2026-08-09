@@ -56,11 +56,35 @@ export async function addOwe(input) {
   };
   if (input.date) row.txn_date = input.date;
 
-  const { error } = await sb.from('owe_transactions').insert(row);
+  const { data: created, error } = await sb
+    .from('owe_transactions')
+    .insert(row)
+    .select('id')
+    .single();
   if (error) return { error: error.message };
 
   revalidateAll(personId);
-  return { ok: true, personId };
+  return { ok: true, personId, id: created?.id };
+}
+
+/** Re-insert a previously deleted transaction (for Undo of a delete). */
+export async function restoreTransaction(row) {
+  const sb = admin();
+  const insert = {
+    person_id: row.person_id,
+    amount: Number(row.amount),
+    description: row.description || '',
+    note: row.note || '',
+    status: row.status === 'paid' ? 'paid' : 'pending',
+  };
+  if (row.id) insert.id = row.id;
+  if (row.txn_date) insert.txn_date = String(row.txn_date).slice(0, 10);
+  if (row.created_at) insert.created_at = row.created_at;
+
+  const { error } = await sb.from('owe_transactions').insert(insert);
+  if (error) return { error: error.message };
+  revalidateAll(row.person_id);
+  return { ok: true };
 }
 
 export async function updateTransaction(id, fields) {

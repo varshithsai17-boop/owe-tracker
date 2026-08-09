@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { addOwe } from '@/app/lib/actions';
+import { addOwe, deleteTransaction } from '@/app/lib/actions';
 import { todayISO } from '@/app/lib/format';
+import { useToast } from './Toast';
 
 export default function AddOweSheet({ people, initialPersonId = null, onClose }) {
   const router = useRouter();
+  const toast = useToast();
   const [pending, startTransition] = useTransition();
 
   const preset = initialPersonId
@@ -66,6 +68,16 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
       }
       router.refresh();
       onClose();
+      const label = description.trim();
+      const newId = res.id;
+      toast.show(label ? `${label} added` : 'Owe added', {
+        undo: newId
+          ? async () => {
+              await deleteTransaction(newId);
+              router.refresh();
+            }
+          : undefined,
+      });
     });
   }
 
