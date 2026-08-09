@@ -22,13 +22,11 @@ export default function PersonTxns({ personId, personName, txns, people }) {
 
   return (
     <>
-      <button
-        className="btn btn-primary"
-        style={{ marginTop: 18 }}
-        onClick={() => setShowAdd(true)}
-      >
-        + Add owe for {personName}
-      </button>
+      <div className="section" style={{ marginTop: 14 }}>
+        <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
+          + Add owe for {personName}
+        </button>
+      </div>
 
       <div className="filters">
         {TABS.map((t) => (

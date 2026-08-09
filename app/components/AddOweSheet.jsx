@@ -34,6 +34,54 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
     return () => clearTimeout(t);
   }, [initialPersonId]);
 
+  // ---- drag-to-dismiss ----
+  const sheetRef = useRef(null);
+  const drag = useRef({ active: false, y0: 0, dy: 0, lastY: 0, lastT: 0, v: 0 });
+  const [dragging, setDragging] = useState(false);
+
+  function onDragDown(e) {
+    const el = sheetRef.current;
+    if (!el) return;
+    drag.current = { active: true, y0: e.clientY, dy: 0, lastY: e.clientY, lastT: performance.now(), v: 0 };
+    setDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+  }
+  function onDragMove(e) {
+    const d = drag.current;
+    if (!d.active) return;
+    let dy = e.clientY - d.y0;
+    if (dy < 0) dy = dy * 0.2; // rubber-band upward
+    d.dy = dy;
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastT);
+    d.v = ((e.clientY - d.lastY) / dt) * 1000;
+    d.lastY = e.clientY;
+    d.lastT = now;
+    const el = sheetRef.current;
+    if (el) el.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  }
+  function onDragUp() {
+    const d = drag.current;
+    if (!d.active) return;
+    d.active = false;
+    setDragging(false);
+    const el = sheetRef.current;
+    if (!el) return;
+    el.classList.add('snap');
+    if (d.dy > 120 || d.v > 650) {
+      el.style.transform = 'translateY(100%)';
+      setTimeout(() => onClose(), 320);
+    } else {
+      el.style.transform = 'translateY(0)';
+      setTimeout(() => {
+        el.classList.remove('snap');
+        el.style.transform = '';
+      }, 440);
+    }
+  }
+
   // Recent/known people as quick chips (cap to keep it tidy).
   const chips = people.slice(0, 8);
 
@@ -83,9 +131,21 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
 
   return (
     <div className="sheet-overlay" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grip" />
-        <h2 className="sheet-title">Add an owe</h2>
+      <div
+        ref={sheetRef}
+        className={'sheet' + (dragging ? ' dragging' : '')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="sheet-grip-zone"
+          onPointerDown={onDragDown}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragUp}
+          onPointerCancel={onDragUp}
+        >
+          <div className="sheet-grip" />
+          <h2 className="sheet-title">Add an owe</h2>
+        </div>
 
         {error ? <div className="form-error">{error}</div> : null}
 

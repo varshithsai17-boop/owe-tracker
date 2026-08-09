@@ -72,7 +72,7 @@ export default function HistoryView({ txns }) {
       </div>
 
       {filtered.length ? (
-        <div>
+        <div className="hist-group">
           {filtered.map((t) => {
             const paid = t.status === 'paid';
             const neg = Number(t.amount) < 0;

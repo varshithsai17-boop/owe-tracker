@@ -6,8 +6,8 @@ export default function manifest() {
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0b0b12',
-    theme_color: '#0b0b12',
+    background_color: '#000000',
+    theme_color: '#000000',
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       { src: '/apple-icon', sizes: '180x180', type: 'image/png', purpose: 'maskable' },

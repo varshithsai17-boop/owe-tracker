@@ -131,6 +131,14 @@ export function IconBackspace(p) {
   );
 }
 
+export function IconChevronLeft(p) {
+  return (
+    <Svg stroke={2.4} {...p}>
+      <path d="m15 5-7 7 7 7" />
+    </Svg>
+  );
+}
+
 export function IconCheckCircle(p) {
   return (
     <Svg {...p}>

@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPerson, getPeople } from '@/app/lib/db';
 import { formatMoney } from '@/app/lib/format';
-import { avatarColor, initials } from '@/app/lib/ui';
 import PersonTxns from '@/app/components/PersonTxns';
 import BottomNav from '@/app/components/BottomNav';
+import LargeTitle from '@/app/components/LargeTitle';
+import { IconChevronLeft } from '@/app/components/Icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,34 +18,27 @@ export default async function PersonPage({ params }) {
   const settledCount = txns.length - pendingCount;
 
   return (
-    <main className="page">
-      <Link href="/" className="back-link">
-        ‹ All people
-      </Link>
+    <main>
+      <LargeTitle
+        title={person.name}
+        subtitle={`${pendingCount} pending · ${settledCount} settled`}
+        left={
+          <Link href="/" className="lt-back">
+            <IconChevronLeft size={22} />
+            Owes
+          </Link>
+        }
+      />
 
-      <div className="page-head" style={{ marginTop: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div className="avatar" style={{ background: avatarColor(person.name), width: 52, height: 52, fontSize: 20 }}>
-            {initials(person.name)}
+      <div className="page">
+        <section className="hero">
+          <p className="hero-label">Currently owes you</p>
+          <p className="hero-amount">{formatMoney(current)}</p>
+          <div className="hero-meta">
+            <span>Lifetime total: {formatMoney(total)}</span>
           </div>
-          <div>
-            <h1 className="page-title" style={{ fontSize: 24 }}>
-              {person.name}
-            </h1>
-            <p className="page-sub">
-              {pendingCount} pending · {settledCount} settled
-            </p>
-          </div>
-        </div>
+        </section>
       </div>
-
-      <section className="hero">
-        <p className="hero-label">Currently owes you</p>
-        <p className="hero-amount">{formatMoney(current)}</p>
-        <div className="hero-meta">
-          <span>Lifetime total: {formatMoney(total)}</span>
-        </div>
-      </section>
 
       <PersonTxns personId={person.id} personName={person.name} txns={txns} people={people} />
 

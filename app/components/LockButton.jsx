@@ -17,8 +17,8 @@ export default function LockButton() {
   }
 
   return (
-    <button className="icon-btn" onClick={lock} disabled={pending} aria-label="Lock app" title="Lock">
-      {pending ? <span className="spin" style={{ borderTopColor: '#f4f4f8' }} /> : <IconLock size={18} />}
+    <button className="bar-btn" onClick={lock} disabled={pending} aria-label="Lock app" title="Lock">
+      {pending ? <span className="spin" style={{ borderTopColor: '#fff' }} /> : <IconLock size={18} />}
     </button>
   );
 }
