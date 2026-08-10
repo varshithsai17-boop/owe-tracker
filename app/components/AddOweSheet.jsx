@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { addOwe, deleteTransaction } from '@/app/lib/actions';
+import { addOwe, deleteTransaction, setPersonArchived } from '@/app/lib/actions';
 import { todayISO } from '@/app/lib/format';
 import { useToast } from './Toast';
 
@@ -22,6 +22,7 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState('');
   const [showNote, setShowNote] = useState(false);
+  const [editChips, setEditChips] = useState(false);
   const [error, setError] = useState('');
 
   const amountRef = useRef(null);
@@ -167,21 +168,50 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
             ))}
           </datalist>
           {chips.length ? (
-            <div className="quick-people">
-              {chips.map((p) => (
+            <>
+              <div className="quick-head">
+                <span className="quick-label">Quick pick</span>
                 <button
                   type="button"
-                  key={p.id}
-                  className={
-                    'chip' +
-                    (personName.trim().toLowerCase() === p.name.toLowerCase() ? ' active' : '')
-                  }
-                  onClick={() => setPersonName(p.name)}
+                  className="quick-edit"
+                  onClick={() => setEditChips((v) => !v)}
                 >
-                  {p.name}
+                  {editChips ? 'Done' : 'Edit'}
                 </button>
-              ))}
-            </div>
+              </div>
+              <div className="quick-people">
+                {chips.map((p) => {
+                  const active =
+                    !editChips && personName.trim().toLowerCase() === p.name.toLowerCase();
+                  return (
+                    <button
+                      type="button"
+                      key={p.id}
+                      className={'chip' + (editChips ? ' chip-remove' : '') + (active ? ' active' : '')}
+                      disabled={pending}
+                      onClick={() => {
+                        if (editChips) {
+                          startTransition(async () => {
+                            await setPersonArchived(p.id, true);
+                            router.refresh();
+                          });
+                        } else {
+                          setPersonName(p.name);
+                        }
+                      }}
+                    >
+                      {editChips ? <span className="chip-x">×</span> : null}
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {editChips ? (
+                <p className="quick-hint">
+                  Tap a name to hide it here. Unhide anytime in Settings → People.
+                </p>
+              ) : null}
+            </>
           ) : null}
         </div>
 

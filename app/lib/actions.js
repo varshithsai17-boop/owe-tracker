@@ -127,6 +127,18 @@ export async function deleteTransaction(id) {
   return { ok: true };
 }
 
+export async function setPersonArchived(id, archived) {
+  const sb = await createClient();
+  const { error } = await sb
+    .from('owe_people')
+    .update({ archived: !!archived })
+    .eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/');
+  revalidatePath('/settings');
+  return { ok: true };
+}
+
 export async function renamePerson(id, name) {
   const sb = await createClient();
   const trimmed = (name || '').trim();

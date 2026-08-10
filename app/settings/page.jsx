@@ -1,13 +1,14 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/app/lib/db';
+import { getCurrentUser, getManagePeople } from '@/app/lib/db';
 import SignOutButton from '@/app/components/SignOutButton';
+import ManagePeople from '@/app/components/ManagePeople';
 import LargeTitle from '@/app/components/LargeTitle';
 import { IconChevronLeft } from '@/app/components/Icons';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  const user = await getCurrentUser();
+  const [user, people] = await Promise.all([getCurrentUser(), getManagePeople()]);
 
   return (
     <main>
@@ -33,7 +34,15 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      <div className="page" style={{ marginTop: 22 }}>
+      <div className="section-head">
+        <span className="section-title">People</span>
+      </div>
+      <ManagePeople people={people} />
+      <p className="lt-sub" style={{ margin: '8px 16px 0', lineHeight: 1.4 }}>
+        Hidden people won’t show as quick picks when adding an owe. Their owes are kept.
+      </p>
+
+      <div className="page" style={{ marginTop: 26 }}>
         <SignOutButton />
         <p className="lt-sub" style={{ marginTop: 22, lineHeight: 1.5 }}>
           Your owes are private to this account. Only you can see and edit them.

@@ -4,7 +4,22 @@ import { createClient } from './supabase/server';
 
 export async function getPeople() {
   const sb = await createClient();
-  const { data, error } = await sb.from('owe_people').select('id,name').order('name');
+  const { data, error } = await sb
+    .from('owe_people')
+    .select('id,name')
+    .eq('archived', false)
+    .order('name');
+  if (error) throw error;
+  return data || [];
+}
+
+// All people incl. hidden, for the manage screen.
+export async function getManagePeople() {
+  const sb = await createClient();
+  const { data, error } = await sb
+    .from('owe_people')
+    .select('id,name,archived')
+    .order('name');
   if (error) throw error;
   return data || [];
 }

@@ -415,7 +415,13 @@ textarea.input { resize: vertical; min-height: 66px; }
 }
 .sign-toggle.neg { color: var(--danger); }
 
-.quick-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.quick-head { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.quick-label { font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
+.quick-edit { appearance: none; border: none; background: transparent; color: var(--accent); font-size: 15px; font-weight: 600; cursor: pointer; padding: 4px 6px; }
+.quick-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip.chip-remove { background: var(--danger-bg); color: var(--danger); }
+.chip-x { font-weight: 700; margin-right: 3px; font-size: 16px; line-height: 1; }
+.quick-hint { font-size: 12px; color: var(--muted); margin: 8px 2px 0; }
 .chip {
   border: none;
   background: rgba(118, 118, 128, 0.24);
