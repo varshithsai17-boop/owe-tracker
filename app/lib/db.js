@@ -1,16 +1,16 @@
-import { admin } from './supabase';
+import { createClient } from './supabase/server';
 
-// ---- Read queries (used by server components) ----
+// All queries run through the user's session, so RLS scopes them to that user.
 
 export async function getPeople() {
-  const sb = admin();
+  const sb = await createClient();
   const { data, error } = await sb.from('owe_people').select('id,name').order('name');
   if (error) throw error;
   return data || [];
 }
 
 export async function getDashboard() {
-  const sb = admin();
+  const sb = await createClient();
   const [{ data: people, error: e1 }, { data: txns, error: e2 }] = await Promise.all([
     sb.from('owe_people').select('id,name'),
     sb.from('owe_transactions').select('person_id,amount,status'),
@@ -29,7 +29,6 @@ export async function getDashboard() {
 
   const rows = (people || [])
     .map((p) => ({ id: p.id, name: p.name, owed: pendingByPerson.get(p.id) || 0 }))
-    // Hide people who are fully settled (net pending == 0).
     .filter((r) => Math.round(r.owed * 100) !== 0)
     .sort((a, b) => b.owed - a.owed);
 
@@ -40,7 +39,7 @@ export async function getDashboard() {
 }
 
 export async function getPerson(id) {
-  const sb = admin();
+  const sb = await createClient();
   const [{ data: person, error: e1 }, { data: txns, error: e2 }] = await Promise.all([
     sb.from('owe_people').select('id,name').eq('id', id).single(),
     sb
@@ -63,32 +62,21 @@ export async function getPerson(id) {
   return { person, txns: list, current, total, pendingCount };
 }
 
-export async function getSetting(key) {
-  const sb = admin();
-  const { data, error } = await sb
-    .from('owe_settings')
-    .select('value')
-    .eq('key', key)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? data.value : null;
-}
-
-// Whether a custom PIN has been set in the DB (vs. still on the APP_PIN bootstrap).
-export async function hasCustomPin() {
-  return (await getSetting('pin_hash')) !== null;
-}
-
 export async function getAllTransactions() {
-  const sb = admin();
+  const sb = await createClient();
   const { data, error } = await sb
     .from('owe_transactions')
     .select('*, owe_people(name)')
     .order('txn_date', { ascending: false })
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data || []).map((t) => ({
-    ...t,
-    personName: t.owe_people?.name || '—',
-  }));
+  return (data || []).map((t) => ({ ...t, personName: t.owe_people?.name || '—' }));
+}
+
+export async function getCurrentUser() {
+  const sb = await createClient();
+  const {
+    data: { user },
+  } = await sb.auth.getUser();
+  return user;
 }

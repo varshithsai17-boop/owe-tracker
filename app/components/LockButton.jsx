@@ -1,24 +1,26 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
-import { IconLock } from './Icons';
+import { useState } from 'react';
+import { createClient } from '@/app/lib/supabase/client';
+import { IconLogout } from './Icons';
 
 export default function LockButton() {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function lock() {
-    start(async () => {
-      await fetch('/api/lock', { method: 'POST' });
-      router.replace('/unlock');
-      router.refresh();
-    });
+  async function signOut() {
+    if (pending) return;
+    setPending(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.replace('/login');
+    router.refresh();
   }
 
   return (
-    <button className="bar-btn" onClick={lock} disabled={pending} aria-label="Lock app" title="Lock">
-      {pending ? <span className="spin" style={{ borderTopColor: '#fff' }} /> : <IconLock size={18} />}
+    <button className="bar-btn" onClick={signOut} disabled={pending} aria-label="Sign out" title="Sign out">
+      {pending ? <span className="spin" style={{ borderTopColor: '#fff' }} /> : <IconLogout size={18} />}
     </button>
   );
 }

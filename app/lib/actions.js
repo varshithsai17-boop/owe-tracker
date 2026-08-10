@@ -1,9 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { admin } from './supabase';
-import { getSetting } from './db';
-import { hashPin, isValidPinFormat } from './pin';
+import { createClient } from './supabase/server';
 
 function revalidateAll(personId) {
   revalidatePath('/');
@@ -12,18 +10,18 @@ function revalidateAll(personId) {
 }
 
 /**
- * Add a new owe. `personId` (existing) OR `personName` (select-or-create).
- * Amount may be negative (adjustment / partial repayment).
+ * Add a new owe for the current user. `personId` (existing) OR `personName`
+ * (select-or-create). Amount may be negative. `user_id` is set by the column
+ * default (auth.uid()), enforced by RLS.
  */
 export async function addOwe(input) {
-  const sb = admin();
+  const sb = await createClient();
 
   let personId = input.personId || null;
   const name = (input.personName || '').trim();
 
   if (!personId) {
     if (!name) return { error: 'Please choose or type a person.' };
-    // Match existing name case-insensitively (ilike with no wildcards == equality).
     const { data: existing } = await sb
       .from('owe_people')
       .select('id')
@@ -67,30 +65,28 @@ export async function addOwe(input) {
   return { ok: true, personId, id: created?.id };
 }
 
-/** Re-insert a previously deleted transaction (for Undo of a delete). */
-export async function restoreTransaction(row) {
-  const sb = admin();
+export async function restoreTransaction(rowIn) {
+  const sb = await createClient();
   const insert = {
-    person_id: row.person_id,
-    amount: Number(row.amount),
-    description: row.description || '',
-    note: row.note || '',
-    status: row.status === 'paid' ? 'paid' : 'pending',
+    person_id: rowIn.person_id,
+    amount: Number(rowIn.amount),
+    description: rowIn.description || '',
+    note: rowIn.note || '',
+    status: rowIn.status === 'paid' ? 'paid' : 'pending',
   };
-  if (row.id) insert.id = row.id;
-  if (row.txn_date) insert.txn_date = String(row.txn_date).slice(0, 10);
-  if (row.created_at) insert.created_at = row.created_at;
+  if (rowIn.id) insert.id = rowIn.id;
+  if (rowIn.txn_date) insert.txn_date = String(rowIn.txn_date).slice(0, 10);
+  if (rowIn.created_at) insert.created_at = rowIn.created_at;
 
   const { error } = await sb.from('owe_transactions').insert(insert);
   if (error) return { error: error.message };
-  revalidateAll(row.person_id);
+  revalidateAll(rowIn.person_id);
   return { ok: true };
 }
 
 export async function updateTransaction(id, fields) {
-  const sb = admin();
+  const sb = await createClient();
   const patch = {};
-
   if (fields.amount !== undefined) {
     const a = Number(fields.amount);
     if (!Number.isFinite(a) || a === 0) return { error: 'Enter a non-zero amount.' };
@@ -118,7 +114,7 @@ export async function setStatus(id, status) {
 }
 
 export async function deleteTransaction(id) {
-  const sb = admin();
+  const sb = await createClient();
   const { data, error } = await sb
     .from('owe_transactions')
     .delete()
@@ -132,7 +128,7 @@ export async function deleteTransaction(id) {
 }
 
 export async function renamePerson(id, name) {
-  const sb = admin();
+  const sb = await createClient();
   const trimmed = (name || '').trim();
   if (!trimmed) return { error: 'Name cannot be empty.' };
   const { error } = await sb.from('owe_people').update({ name: trimmed }).eq('id', id);
@@ -141,38 +137,8 @@ export async function renamePerson(id, name) {
   return { ok: true };
 }
 
-/**
- * Change the unlock PIN. Verifies the current PIN against the stored hash
- * (or the APP_PIN bootstrap if none set yet), then stores the new hash.
- */
-export async function changePin(currentPin, newPin, confirmPin) {
-  const secret = process.env.SESSION_SECRET;
-
-  if (!isValidPinFormat(newPin)) return { error: 'New PIN must be 4–12 digits.' };
-  if (String(newPin) !== String(confirmPin)) return { error: 'New PINs do not match.' };
-
-  const storedHash = await getSetting('pin_hash');
-  let currentOk;
-  if (storedHash) {
-    currentOk = (await hashPin(secret, String(currentPin))) === storedHash;
-  } else {
-    currentOk = String(currentPin) === String(process.env.APP_PIN || '');
-  }
-  if (!currentOk) return { error: 'Current PIN is incorrect.' };
-
-  const sb = admin();
-  const newHash = await hashPin(secret, String(newPin));
-  const { error } = await sb
-    .from('owe_settings')
-    .upsert({ key: 'pin_hash', value: newHash, updated_at: new Date().toISOString() });
-  if (error) return { error: error.message };
-
-  return { ok: true };
-}
-
 export async function deletePerson(id) {
-  const sb = admin();
-  // owe_transactions cascade-delete via FK.
+  const sb = await createClient();
   const { error } = await sb.from('owe_people').delete().eq('id', id);
   if (error) return { error: error.message };
   revalidatePath('/');
