@@ -1,5 +1,6 @@
 import './globals.css';
 import { ToastProvider } from '@/app/components/Toast';
+import AutoRefresh from '@/app/components/AutoRefresh';
 
 export const metadata = {
   title: 'Owes Tracker',
@@ -27,6 +28,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body>
         <ToastProvider>
+          <AutoRefresh />
           <div className="app-shell">{children}</div>
         </ToastProvider>
       </body>
