@@ -159,6 +159,30 @@ textarea {
 .hero-amount { font-size: 44px; font-weight: 700; letter-spacing: -0.035em; margin: 0; line-height: 1; }
 .hero-meta { margin: 14px 0 0; font-size: 14px; font-weight: 500; opacity: 0.92; display: flex; gap: 16px; }
 
+/* ---------- Unsure (WhatsApp messages to sort out) ---------- */
+.unsure-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 10px 0 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 159, 10, 0.35);
+}
+.unsure-banner:active { background: var(--card-2); }
+.unsure-banner-ico { color: var(--warn); display: flex; }
+.unsure-banner-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.unsure-banner-title { font-size: 16px; font-weight: 600; }
+.unsure-banner-sub { font-size: 13px; color: var(--muted); margin-top: 1px; }
+
+.unsure-list { display: flex; flex-direction: column; gap: 10px; margin: 0 16px; }
+.unsure-card { background: var(--card); border-radius: var(--radius); padding: 14px; }
+.unsure-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.unsure-when { font-size: 13px; color: var(--muted); }
+.unsure-text { font-size: 16px; line-height: 1.4; margin: 10px 0 6px; word-break: break-word; }
+.unsure-reason { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
 /* ---------- Section headers ---------- */
 .section-head {
   display: flex;

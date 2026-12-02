@@ -131,6 +131,24 @@ export function IconBackspace(p) {
   );
 }
 
+export function IconAlert(p) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5" />
+      <path d="M12 16.5h.01" />
+    </Svg>
+  );
+}
+
+export function IconChevronRight(p) {
+  return (
+    <Svg stroke={2.2} {...p}>
+      <path d="m9 5 7 7-7 7" />
+    </Svg>
+  );
+}
+
 export function IconLogout(p) {
   return (
     <Svg {...p}>

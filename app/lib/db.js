@@ -88,6 +88,29 @@ export async function getAllTransactions() {
   return (data || []).map((t) => ({ ...t, personName: t.owe_people?.name || '—' }));
 }
 
+// Messages the WhatsApp sync couldn't parse confidently, waiting for the user.
+export async function getUnsure() {
+  const sb = await createClient();
+  const { data, error } = await sb
+    .from('owe_unsure')
+    .select('id,text,msg_date,msg_time,kind,reason,created_at')
+    .eq('status', 'open')
+    .order('msg_date', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function getUnsureCount() {
+  const sb = await createClient();
+  const { count, error } = await sb
+    .from('owe_unsure')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'open');
+  if (error) return 0;
+  return count || 0;
+}
+
 export async function getCurrentUser() {
   const sb = await createClient();
   const {

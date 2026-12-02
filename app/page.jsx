@@ -1,16 +1,20 @@
 import Link from 'next/link';
-import { getDashboard, getPeople } from '@/app/lib/db';
+import { getDashboard, getPeople, getUnsureCount } from '@/app/lib/db';
 import { formatMoney } from '@/app/lib/format';
 import PeopleList from '@/app/components/PeopleList';
 import BottomNav from '@/app/components/BottomNav';
 import LockButton from '@/app/components/LockButton';
 import LargeTitle from '@/app/components/LargeTitle';
-import { IconSettings } from '@/app/components/Icons';
+import { IconSettings, IconAlert, IconChevronRight } from '@/app/components/Icons';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const [{ overall, count, rows }, people] = await Promise.all([getDashboard(), getPeople()]);
+  const [{ overall, count, rows }, people, unsureCount] = await Promise.all([
+    getDashboard(),
+    getPeople(),
+    getUnsureCount(),
+  ]);
 
   return (
     <main>
@@ -36,6 +40,23 @@ export default async function DashboardPage() {
             </span>
           </div>
         </section>
+
+        {unsureCount > 0 ? (
+          <Link href="/unsure" className="unsure-banner">
+            <span className="unsure-banner-ico">
+              <IconAlert size={22} />
+            </span>
+            <span className="unsure-banner-main">
+              <span className="unsure-banner-title">
+                {unsureCount} unsure message{unsureCount === 1 ? '' : 's'}
+              </span>
+              <span className="unsure-banner-sub">From WhatsApp · tap to sort them out</span>
+            </span>
+            <span className="chev">
+              <IconChevronRight size={18} />
+            </span>
+          </Link>
+        ) : null}
       </div>
 
       <PeopleList rows={rows} overall={overall} />

@@ -6,7 +6,13 @@ import { addOwe, deleteTransaction, setPersonArchived } from '@/app/lib/actions'
 import { todayISO } from '@/app/lib/format';
 import { useToast } from './Toast';
 
-export default function AddOweSheet({ people, initialPersonId = null, onClose }) {
+export default function AddOweSheet({
+  people,
+  initialPersonId = null,
+  initialDescription = '',
+  onAdded,
+  onClose,
+}) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -18,7 +24,7 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
   const [personName, setPersonName] = useState(preset ? preset.name : '');
   const [amount, setAmount] = useState('');
   const [neg, setNeg] = useState(false);
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initialDescription);
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState('');
   const [showNote, setShowNote] = useState(false);
@@ -116,6 +122,7 @@ export default function AddOweSheet({ people, initialPersonId = null, onClose })
         return;
       }
       router.refresh();
+      if (onAdded) onAdded(res);
       onClose();
       const label = description.trim();
       const newId = res.id;

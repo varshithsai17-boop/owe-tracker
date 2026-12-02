@@ -127,6 +127,17 @@ export async function deleteTransaction(id) {
   return { ok: true };
 }
 
+export async function setUnsureStatus(id, status) {
+  const sb = await createClient();
+  const allowed = ['open', 'resolved', 'dismissed'];
+  if (!allowed.includes(status)) return { error: 'Bad status' };
+  const { error } = await sb.from('owe_unsure').update({ status }).eq('id', id);
+  if (error) return { error: error.message };
+  revalidatePath('/');
+  revalidatePath('/unsure');
+  return { ok: true };
+}
+
 export async function setPersonArchived(id, archived) {
   const sb = await createClient();
   const { error } = await sb
