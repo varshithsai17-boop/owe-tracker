@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getUnsure, getPeople } from '@/app/lib/db';
+import { getUnsure, getPeople, getDashboard } from '@/app/lib/db';
 import UnsureList from '@/app/components/UnsureList';
 import BottomNav from '@/app/components/BottomNav';
 import LargeTitle from '@/app/components/LargeTitle';
@@ -8,7 +8,7 @@ import { IconChevronLeft } from '@/app/components/Icons';
 export const dynamic = 'force-dynamic';
 
 export default async function UnsurePage() {
-  const [items, people] = await Promise.all([getUnsure(), getPeople()]);
+  const [items, people, { rows }] = await Promise.all([getUnsure(), getPeople(), getDashboard()]);
 
   return (
     <main>
@@ -27,7 +27,7 @@ export default async function UnsurePage() {
         }
       />
 
-      <UnsureList items={items} people={people} />
+      <UnsureList items={items} people={people} balances={rows} />
 
       <BottomNav active="unsure" people={people} />
     </main>

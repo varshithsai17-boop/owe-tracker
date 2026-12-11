@@ -55,13 +55,22 @@ export async function getDashboard() {
 
 export async function getPerson(id) {
   const sb = await createClient();
-  const [{ data: person, error: e1 }, { data: txns, error: e2 }] = await Promise.all([
+  const [
+    { data: person, error: e1 },
+    { data: txns, error: e2 },
+    { data: settlements },
+  ] = await Promise.all([
     sb.from('owe_people').select('id,name').eq('id', id).single(),
     sb
       .from('owe_transactions')
       .select('*')
       .eq('person_id', id)
       .order('txn_date', { ascending: false })
+      .order('created_at', { ascending: false }),
+    sb
+      .from('owe_settlements')
+      .select('id,amount,method,note,settled_on,full_settle,created_at')
+      .eq('person_id', id)
       .order('created_at', { ascending: false }),
   ]);
   if (e1 || !person) return null;
@@ -71,10 +80,13 @@ export async function getPerson(id) {
   const current = list
     .filter((t) => t.status === 'pending')
     .reduce((s, t) => s + Number(t.amount), 0);
-  const total = list.reduce((s, t) => s + Number(t.amount), 0);
-  const pendingCount = list.filter((t) => t.status === 'pending').length;
+  // Lifetime total counts real owes only, not settle-up payments.
+  const total = list
+    .filter((t) => (t.kind || 'owe') === 'owe')
+    .reduce((s, t) => s + Number(t.amount), 0);
+  const pendingCount = list.filter((t) => t.status === 'pending' && (t.kind || 'owe') === 'owe').length;
 
-  return { person, txns: list, current, total, pendingCount };
+  return { person, txns: list, current, total, pendingCount, settlements: settlements || [] };
 }
 
 export async function getAllTransactions() {

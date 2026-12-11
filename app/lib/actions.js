@@ -127,6 +127,36 @@ export async function deleteTransaction(id) {
   return { ok: true };
 }
 
+/**
+ * Settle up with a person (Splitwise-style). `amount` is the positive amount
+ * paid; the database works out the direction from the balance. The full
+ * balance clears every pending owe; less records a "paid back" entry.
+ */
+export async function settleUp({ personId, amount, method = '', note = '', date }) {
+  const sb = await createClient();
+  const a = Number(amount);
+  if (!personId) return { error: 'Choose a person.' };
+  if (!Number.isFinite(a) || a <= 0) return { error: 'Enter an amount.' };
+  const { data, error } = await sb.rpc('settle_up', {
+    p_person: personId,
+    p_amount: a,
+    p_method: method || '',
+    p_note: note || '',
+    p_date: date || null,
+  });
+  if (error) return { error: error.message };
+  revalidateAll(personId);
+  return { ok: true, id: data };
+}
+
+export async function undoSettlement(id) {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc('undo_settlement', { p_settlement: id });
+  if (error) return { error: error.message };
+  revalidateAll(data);
+  return { ok: true };
+}
+
 export async function setUnsureStatus(id, status) {
   const sb = await createClient();
   const allowed = ['open', 'resolved', 'dismissed'];

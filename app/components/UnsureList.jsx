@@ -3,15 +3,17 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import AddOweSheet from './AddOweSheet';
+import SettleSheet from './SettleSheet';
 import { setUnsureStatus } from '@/app/lib/actions';
 import { formatDate } from '@/app/lib/format';
 import { useToast } from './Toast';
 import { IconCheckCircle } from './Icons';
 
-export default function UnsureList({ items, people }) {
+export default function UnsureList({ items, people, balances = [] }) {
   const router = useRouter();
   const toast = useToast();
   const [adding, setAdding] = useState(null);
+  const [settling, setSettling] = useState(false);
   const [pending, start] = useTransition();
 
   function markDone(item) {
@@ -59,9 +61,15 @@ export default function UnsureList({ items, people }) {
             <div className="unsure-text">“{it.text}”</div>
             {it.reason ? <div className="unsure-reason">{it.reason}</div> : null}
             <div className="btn-row">
-              <button className="btn btn-primary btn-sm" onClick={() => setAdding(it)} disabled={pending}>
-                Add owe
-              </button>
+              {it.kind === 'payment' ? (
+                <button className="btn btn-primary btn-sm" onClick={() => setSettling(true)} disabled={pending}>
+                  Settle up
+                </button>
+              ) : (
+                <button className="btn btn-primary btn-sm" onClick={() => setAdding(it)} disabled={pending}>
+                  Add owe
+                </button>
+              )}
               <button className="btn btn-ghost btn-sm" onClick={() => markDone(it)} disabled={pending}>
                 Done
               </button>
@@ -77,6 +85,8 @@ export default function UnsureList({ items, people }) {
           onClose={() => setAdding(null)}
         />
       ) : null}
+
+      {settling ? <SettleSheet balances={balances} onClose={() => setSettling(false)} /> : null}
     </>
   );
 }

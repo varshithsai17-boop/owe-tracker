@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getDashboard, getPeople, getUnsureCount } from '@/app/lib/db';
 import { formatMoney } from '@/app/lib/format';
 import PeopleList from '@/app/components/PeopleList';
+import SettleButton from '@/app/components/SettleButton';
 import BottomNav from '@/app/components/BottomNav';
 import LockButton from '@/app/components/LockButton';
 import LargeTitle from '@/app/components/LargeTitle';
@@ -38,6 +39,7 @@ export default async function DashboardPage() {
             <span>
               {count} {count === 1 ? 'person owes' : 'people owe'} you
             </span>
+            {rows.length ? <SettleButton balances={rows} /> : null}
           </div>
         </section>
 

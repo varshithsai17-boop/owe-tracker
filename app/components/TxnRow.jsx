@@ -205,6 +205,7 @@ export default function TxnRow({ txn }) {
               </div>
               <div className="txn-meta">
                 <span>{formatDate(txn.txn_date)}</span>
+                {txn.kind === 'payment' ? <span className="pill pill-pay">Settle-up</span> : null}
                 <span className={'pill ' + (paid ? 'pill-paid' : 'pill-pending')}>
                   {paid ? 'Paid' : 'Pending'}
                 </span>

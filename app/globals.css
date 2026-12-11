@@ -159,6 +159,37 @@ textarea {
 .hero-amount { font-size: 44px; font-weight: 700; letter-spacing: -0.035em; margin: 0; line-height: 1; }
 .hero-meta { margin: 14px 0 0; font-size: 14px; font-weight: 500; opacity: 0.92; display: flex; gap: 16px; }
 
+/* ---------- Settle up ---------- */
+.hero-meta { align-items: center; justify-content: space-between; }
+.hero-btn {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+}
+.hero-btn:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.3); }
+.settle-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.settle-balance span { color: var(--muted); font-size: 15px; }
+.settle-balance strong { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.settle-balance.in strong { color: var(--accent); }
+.settle-balance.out strong { color: var(--danger); }
+.settle-amount { font-size: 26px !important; font-weight: 600; letter-spacing: -0.02em; }
+.settle-hint { font-size: 13px; color: var(--muted); min-height: 18px; margin: 0 2px 12px; }
+.pill-pay { color: var(--blue); background: rgba(10, 132, 255, 0.16); }
+
 /* ---------- Unsure (WhatsApp messages to sort out) ---------- */
 .unsure-banner {
   display: flex;

@@ -14,8 +14,11 @@ export default async function PersonPage({ params }) {
   const [data, people] = await Promise.all([getPerson(id), getPeople()]);
   if (!data) notFound();
 
-  const { person, txns, current, total, pendingCount } = data;
-  const settledCount = txns.length - pendingCount;
+  const { person, txns, current, total, pendingCount, settlements } = data;
+  const owes = txns.filter((t) => (t.kind || "owe") === "owe");
+  const settledCount = owes.length - pendingCount;
+  const youOwe = current < 0;
+  const settledUp = Math.round(current * 100) === 0;
 
   return (
     <main>
@@ -32,15 +35,24 @@ export default async function PersonPage({ params }) {
 
       <div className="page">
         <section className="hero">
-          <p className="hero-label">Currently owes you</p>
-          <p className="hero-amount">{formatMoney(current)}</p>
+          <p className="hero-label">
+            {settledUp ? "All settled up" : youOwe ? `You owe ${person.name}` : "Currently owes you"}
+          </p>
+          <p className="hero-amount">{formatMoney(Math.abs(current))}</p>
           <div className="hero-meta">
             <span>Lifetime total: {formatMoney(total)}</span>
           </div>
         </section>
       </div>
 
-      <PersonTxns personId={person.id} personName={person.name} txns={txns} people={people} />
+      <PersonTxns
+        personId={person.id}
+        personName={person.name}
+        txns={txns}
+        people={people}
+        current={current}
+        settlements={settlements}
+      />
 
       <BottomNav active="home" people={people} />
     </main>
