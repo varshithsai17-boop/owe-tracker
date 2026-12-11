@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import TxnRow from './TxnRow';
 import AddOweSheet from './AddOweSheet';
 import SettleSheet from './SettleSheet';
+import RemindSheet from './RemindSheet';
 import { undoSettlement } from '@/app/lib/actions';
 import { formatMoney, formatDate } from '@/app/lib/format';
 import { useToast } from './Toast';
@@ -15,12 +16,21 @@ const TABS = [
   { key: 'paid', label: 'Paid' },
 ];
 
-export default function PersonTxns({ personId, personName, txns, people, current, settlements = [] }) {
+export default function PersonTxns({
+  personId,
+  personName,
+  txns,
+  people,
+  current,
+  settlements = [],
+  remind = {},
+}) {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState('outstanding');
   const [showAdd, setShowAdd] = useState(false);
   const [showSettle, setShowSettle] = useState(false);
+  const [showRemind, setShowRemind] = useState(false);
   const [busy, start] = useTransition();
 
   const list = useMemo(() => {
@@ -53,6 +63,11 @@ export default function PersonTxns({ personId, personName, txns, people, current
           <button className="btn btn-ghost" onClick={() => setShowSettle(true)} disabled={!hasBalance}>
             Settle up
           </button>
+          {Number(current) > 0 ? (
+            <button className="btn btn-ghost" onClick={() => setShowRemind(true)}>
+              Remind
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -120,8 +135,30 @@ export default function PersonTxns({ personId, personName, txns, people, current
         </>
       ) : null}
 
+      <div className="export-links no-print">
+        <a href={`/export?person=${personId}`} download>
+          Download CSV
+        </a>
+        <span aria-hidden>·</span>
+        <button type="button" onClick={() => window.print()}>
+          Print / Save as PDF
+        </button>
+      </div>
+
       {showAdd ? (
         <AddOweSheet people={people} initialPersonId={personId} onClose={() => setShowAdd(false)} />
+      ) : null}
+
+      {showRemind ? (
+        <RemindSheet
+          personName={personName}
+          items={txns.filter((t) => t.status === 'pending')}
+          balance={current}
+          userId={remind.userId}
+          upiId={remind.upiId}
+          displayName={remind.displayName}
+          onClose={() => setShowRemind(false)}
+        />
       ) : null}
 
       {showSettle ? (

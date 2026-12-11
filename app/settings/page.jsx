@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getCurrentUser, getManagePeople } from '@/app/lib/db';
+import { getCurrentUser, getManagePeople, getProfile } from '@/app/lib/db';
+import ProfileForm from '@/app/components/ProfileForm';
 import SignOutButton from '@/app/components/SignOutButton';
 import ManagePeople from '@/app/components/ManagePeople';
 import LargeTitle from '@/app/components/LargeTitle';
@@ -8,7 +9,7 @@ import { IconChevronLeft } from '@/app/components/Icons';
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  const [user, people] = await Promise.all([getCurrentUser(), getManagePeople()]);
+  const [user, people, profile] = await Promise.all([getCurrentUser(), getManagePeople(), getProfile()]);
 
   return (
     <main>
@@ -32,6 +33,13 @@ export default async function SettingsPage() {
             <div className="person-name">{user?.email || '—'}</div>
           </div>
         </div>
+      </div>
+
+      <div className="section-head">
+        <span className="section-title">Reminders &amp; payments</span>
+      </div>
+      <div className="page">
+        <ProfileForm upiId={profile.upi_id} displayName={profile.display_name} />
       </div>
 
       <div className="section-head">

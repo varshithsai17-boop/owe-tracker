@@ -8,12 +8,18 @@ import { IconSearch, IconCheckCircle } from './Icons';
 
 export default function PeopleList({ rows, overall }) {
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState('biggest'); // 'biggest' | 'oldest'
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return rows;
-    return rows.filter((r) => r.name.toLowerCase().includes(s));
-  }, [q, rows]);
+    const list = s ? rows.filter((r) => r.name.toLowerCase().includes(s)) : rows.slice();
+    if (sort === 'oldest') {
+      list.sort((a, b) => (b.ageDays || 0) - (a.ageDays || 0) || b.owed - a.owed);
+    }
+    return list;
+  }, [q, rows, sort]);
+
+  const overdue = rows.filter((r) => r.owed > 0 && (r.ageDays || 0) >= 30).length;
 
   if (!rows.length) {
     return (
@@ -40,7 +46,17 @@ export default function PeopleList({ rows, overall }) {
       </div>
 
       <div className="section-head">
-        <span className="section-title">Who owes you</span>
+        <span className="section-title">
+          Who owes you{overdue ? ` · ${overdue} waiting 30+ days` : ''}
+        </span>
+      </div>
+      <div className="filters" style={{ marginTop: 0 }}>
+        <button className={'filter-tab' + (sort === 'biggest' ? ' active' : '')} onClick={() => setSort('biggest')}>
+          Biggest
+        </button>
+        <button className={'filter-tab' + (sort === 'oldest' ? ' active' : '')} onClick={() => setSort('oldest')}>
+          Oldest
+        </button>
       </div>
 
       <div className="people">
@@ -59,7 +75,16 @@ export default function PeopleList({ rows, overall }) {
                     <div className="person-bar">
                       <span style={{ width: barPct + '%' }} />
                     </div>
-                    <div className="person-cap">{Math.round(pct)}% of total</div>
+                    <div className="person-cap">
+                      {Math.round(pct)}% of total
+                      {r.ageDays >= 30 ? (
+                        <span className="age-flag"> · waiting {r.ageDays} days</span>
+                      ) : r.ageDays >= 7 ? (
+                        ` · ${r.ageDays} days`
+                      ) : (
+                        ''
+                      )}
+                    </div>
                   </>
                 ) : null}
               </div>

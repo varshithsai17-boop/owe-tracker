@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getPerson, getPeople } from '@/app/lib/db';
+import { getPerson, getPeople, getProfile, getCurrentUser } from '@/app/lib/db';
 import { formatMoney } from '@/app/lib/format';
 import PersonTxns from '@/app/components/PersonTxns';
 import BottomNav from '@/app/components/BottomNav';
@@ -11,7 +11,12 @@ export const dynamic = 'force-dynamic';
 
 export default async function PersonPage({ params }) {
   const { id } = await params;
-  const [data, people] = await Promise.all([getPerson(id), getPeople()]);
+  const [data, people, profile, user] = await Promise.all([
+    getPerson(id),
+    getPeople(),
+    getProfile(),
+    getCurrentUser(),
+  ]);
   if (!data) notFound();
 
   const { person, txns, current, total, pendingCount, settlements } = data;
@@ -52,6 +57,7 @@ export default async function PersonPage({ params }) {
         people={people}
         current={current}
         settlements={settlements}
+        remind={{ userId: user?.id, upiId: profile.upi_id, displayName: profile.display_name }}
       />
 
       <BottomNav active="home" people={people} />

@@ -3,6 +3,23 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from './supabase/server';
 
+// Find a person by name (case-insensitive) or create them. RLS scopes to the user.
+async function resolvePersonId(sb, name) {
+  const clean = String(name || '').trim();
+  if (!clean) return { error: 'Missing a name.' };
+  const { data: existing } = await sb.from('owe_people').select('id').ilike('name', clean).limit(1);
+  if (existing && existing.length) return { id: existing[0].id };
+  const { data: created, error } = await sb
+    .from('owe_people')
+    .insert({ name: clean })
+    .select('id')
+    .single();
+  if (error) return { error: `Could not create ${clean}: ${error.message}` };
+  return { id: created.id };
+}
+
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+
 function revalidateAll(personId) {
   revalidatePath('/');
   revalidatePath('/history');
@@ -196,5 +213,90 @@ export async function deletePerson(id) {
   if (error) return { error: error.message };
   revalidatePath('/');
   revalidatePath('/history');
+  return { ok: true };
+}
+
+/**
+ * Split a bill. `shares` = [{ name, amount }] for everyone EXCEPT the user.
+ * payer "me": each person owes you their share.
+ * payer = someone else: you owe that person your share (myShare); nobody owes you.
+ * The user's own share is never stored as an owe.
+ */
+export async function splitBill({ description, date, total, payer = 'me', myShare = 0, shares = [] }) {
+  const sb = await createClient();
+  const t = r2(total);
+  if (!(t > 0)) return { error: 'Enter the total bill.' };
+  const clean = (shares || [])
+    .map((x) => ({ name: String(x.name || '').trim(), amount: r2(x.amount) }))
+    .filter((x) => x.name);
+  if (!clean.length) return { error: 'Add at least one other person.' };
+  if (clean.some((x) => !(x.amount >= 0))) return { error: 'A share is not a valid amount.' };
+  const mine = r2(myShare || 0);
+  const sum = r2(clean.reduce((a, x) => a + x.amount, 0) + mine);
+  if (Math.abs(sum - t) > 1) return { error: `Shares add up to ₹${sum}, not ₹${t}.` };
+
+  const desc = String(description || '').trim();
+  const note = `Split of ₹${t}`;
+  const rows = [];
+
+  if (!payer || payer === 'me') {
+    for (const x of clean) {
+      if (x.amount <= 0) continue;
+      const p = await resolvePersonId(sb, x.name);
+      if (p.error) return { error: p.error };
+      rows.push({ person_id: p.id, amount: x.amount });
+    }
+  } else {
+    if (!(mine > 0)) return { error: "Your share is ₹0, so you don't owe anyone." };
+    const p = await resolvePersonId(sb, payer);
+    if (p.error) return { error: p.error };
+    rows.push({ person_id: p.id, amount: -mine });
+  }
+  if (!rows.length) return { error: 'Nothing to add.' };
+
+  const insert = rows.map((r) => ({
+    ...r,
+    description: desc,
+    note,
+    status: 'pending',
+    ...(date ? { txn_date: date } : {}),
+  }));
+  const { data, error } = await sb.from('owe_transactions').insert(insert).select('id,person_id');
+  if (error) return { error: error.message };
+  revalidatePath('/');
+  revalidatePath('/history');
+  for (const r of data || []) revalidatePath(`/person/${r.person_id}`);
+  return { ok: true, ids: (data || []).map((r) => r.id), count: (data || []).length };
+}
+
+// Used by the Undo on a split bill.
+export async function deleteTransactions(ids) {
+  const sb = await createClient();
+  if (!Array.isArray(ids) || !ids.length) return { ok: true };
+  const { error } = await sb.from('owe_transactions').delete().in('id', ids);
+  if (error) return { error: error.message };
+  revalidatePath('/');
+  revalidatePath('/history');
+  return { ok: true };
+}
+
+export async function saveProfile({ upiId = '', displayName = '' }) {
+  const sb = await createClient();
+  const upi = String(upiId).trim();
+  if (upi && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,64}$/.test(upi)) {
+    return { error: "That doesn't look like a UPI ID (e.g. name@okaxis)." };
+  }
+  const {
+    data: { user },
+  } = await sb.auth.getUser();
+  if (!user) return { error: 'Not signed in.' };
+  const { error } = await sb.from('owe_profile').upsert({
+    user_id: user.id,
+    upi_id: upi,
+    display_name: String(displayName).trim().slice(0, 60),
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return { error: error.message };
+  revalidatePath('/settings');
   return { ok: true };
 }

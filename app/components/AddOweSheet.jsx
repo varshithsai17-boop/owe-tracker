@@ -12,6 +12,7 @@ export default function AddOweSheet({
   initialDescription = '',
   onAdded,
   onClose,
+  onSwitchToSplit,
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -152,8 +153,16 @@ export default function AddOweSheet({
           onPointerCancel={onDragUp}
         >
           <div className="sheet-grip" />
-          <h2 className="sheet-title">Add an owe</h2>
         </div>
+        {onSwitchToSplit ? (
+          <div className="filters" style={{ margin: '0 0 16px' }}>
+            <button className="filter-tab active">One person</button>
+            <button className="filter-tab" onClick={onSwitchToSplit}>
+              Split a bill
+            </button>
+          </div>
+        ) : null}
+        <h2 className="sheet-title">Add an owe</h2>
 
         {error ? <div className="form-error">{error}</div> : null}
 

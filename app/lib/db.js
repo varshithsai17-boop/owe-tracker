@@ -28,22 +28,36 @@ export async function getDashboard() {
   const sb = await createClient();
   const [{ data: people, error: e1 }, { data: txns, error: e2 }] = await Promise.all([
     sb.from('owe_people').select('id,name'),
-    sb.from('owe_transactions').select('person_id,amount,status'),
+    sb.from('owe_transactions').select('person_id,amount,status,txn_date,kind'),
   ]);
   if (e1) throw e1;
   if (e2) throw e2;
 
   const pendingByPerson = new Map();
+  const oldestByPerson = new Map(); // oldest pending owe date (YYYY-MM-DD)
   let overall = 0;
   for (const t of txns || []) {
     if (t.status !== 'pending') continue;
     const amt = Number(t.amount);
     overall += amt;
     pendingByPerson.set(t.person_id, (pendingByPerson.get(t.person_id) || 0) + amt);
+    if ((t.kind || 'owe') === 'owe' && amt > 0 && t.txn_date) {
+      const prev = oldestByPerson.get(t.person_id);
+      if (!prev || t.txn_date < prev) oldestByPerson.set(t.person_id, t.txn_date);
+    }
   }
+  const today = new Date();
+  const ageDays = (iso) => {
+    if (!iso) return 0;
+    const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+    return Math.max(0, Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(y, m - 1, d)) / 86400000));
+  };
 
   const rows = (people || [])
-    .map((p) => ({ id: p.id, name: p.name, owed: pendingByPerson.get(p.id) || 0 }))
+    .map((p) => {
+      const oldest = oldestByPerson.get(p.id) || null;
+      return { id: p.id, name: p.name, owed: pendingByPerson.get(p.id) || 0, oldest, ageDays: ageDays(oldest) };
+    })
     .filter((r) => Math.round(r.owed * 100) !== 0)
     .sort((a, b) => b.owed - a.owed);
 
@@ -129,4 +143,21 @@ export async function getCurrentUser() {
     data: { user },
   } = await sb.auth.getUser();
   return user;
+}
+
+// Reminder settings for the signed-in user (UPI ID, name shown in reminders).
+export async function getProfile() {
+  const sb = await createClient();
+  const { data } = await sb.from('owe_profile').select('upi_id,display_name').maybeSingle();
+  return data || { upi_id: '', display_name: '' };
+}
+
+export async function getAllSettlements() {
+  const sb = await createClient();
+  const { data, error } = await sb
+    .from('owe_settlements')
+    .select('id,person_id,amount,method,note,settled_on,full_settle,created_at, owe_people(name)')
+    .order('settled_on', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((s) => ({ ...s, personName: s.owe_people?.name || '—' }));
 }
